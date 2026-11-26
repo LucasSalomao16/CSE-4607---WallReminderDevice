@@ -26,3 +26,11 @@ uint32_t Canvas::getPixel(int row, int col) const {
 
     return pixels[row * DISPLAY_WIDTH + col];
 }
+
+void Canvas::copyTo(uint32_t image[DISPLAY_HEIGHT][DISPLAY_WIDTH]) const {
+    for(int row = 0; row < DISPLAY_HEIGHT) {
+        for(int col = 0; col < DISPLAY_WIDTH) {
+            image[row][col] = getPixel(row, col);
+        }
+    }
+}

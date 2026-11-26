@@ -27,3 +27,13 @@ void drawString(Canvas& canvas, int row, int col, const char* text, uint32_t col
         drawChar(canvas, row, col + i * (FONT_WIDTH + 1), text[i], color);
     }
 }
+
+// draws a layout line by line 
+void drawLayout(Canvas& canvas, int row, int col, TextLayout& layout, uint32_t color) {
+    int lines = layout.lineCount;
+    int x = row;
+    for(int i = 0; i < lines; i++) {
+        drawString(canvas, x, col, layout.lines[i], color);
+        x += FONT_HEIGHT;
+    }
+}
