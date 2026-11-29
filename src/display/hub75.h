@@ -3,19 +3,19 @@
 #include "canvas.h"
 
 struct Hub75Pins {
-    0,  // r1
-    1,  // g1
-    2,  // b1
-    3,  // r2
-    4,  // g2
-    5,  // b2
-    6,  // a
-    7,  // b
-    8,  // c
-    9,  // d
-    10, // clk
-    11, // lat
-    12  // oe
+    uint r1 = 0;
+    uint g1 = 1;
+    uint b1 = 2;
+    uint r2 = 3;
+    uint g2 = 4;
+    uint b2 = 5;
+    uint a = 6;
+    uint b = 7;
+    uint c = 8;
+    uint d = 9;
+    uint clk = 10;
+    uint lat = 11;
+    uint oe = 12;
 };
 
 void hub75_init(const Hub75Pins& pins);
