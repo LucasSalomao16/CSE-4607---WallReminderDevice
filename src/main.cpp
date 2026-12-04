@@ -10,10 +10,14 @@
 #include <cstdlib>
 #include "drivers/wifi.h"
 #include "wifi_secrets.h"
+<<<<<<< Updated upstream
 #include "display/canvas.h"
 #include "display/hub75.h"
 #include "display/text_layout.h"
 #include "display/draw_text.h"
+=======
+#include "net/httpserver.h"
+>>>>>>> Stashed changes
 
 // ----- The current pins we have to move to config.h later for clean code
 constexpr uint BUZZER_PIN = 14; // GP14 = physical pin 19
@@ -121,6 +125,7 @@ int main() {
     
     sleep_ms(2000);
     connectWiFi(WIFI_SSID, WIFI_PASSWORD);
+    httpServerStart(80); // start the HTTP server on port 80
     applyOutputs(ctrl.eventOccur(Event::tick, nowMs())); //starts fsm
 
     Canvas canvas;
@@ -131,6 +136,7 @@ int main() {
 
 
     while (true) {
+        wifiPoll();
         // Fake inputs from the serial monitor (non-blocking read)
         // this is just because we dont have any reminder system yet, so its for simulation
         Output out = ctrl.getOutputs();

@@ -8,11 +8,11 @@
 #include "lwip/pbuf.h"
 #include "lwip/tcp.h"
 
-#define DEBUG_printf printf
 #define BUF_SIZE 2048
 
 static struct tcp_pcb *listening_pcb = NULL;
 static struct tcp_pcb *client_pcb = NULL;
+static char buf[BUF_SIZE];
 
 // taken from the tcpserver example in the repo: https://github.com/raspberrypi/pico-examples/blob/master/pico_w/wifi/tcp_server/picow_tcp_server.c
 

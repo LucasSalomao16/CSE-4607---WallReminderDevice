@@ -17,4 +17,4 @@ struct Response{
 
 using RequestHandler = void(*)(const Request&, Response&); 
 
-bool httpsServerStart(uint16_t port);
+bool httpServerStart(uint16_t port);

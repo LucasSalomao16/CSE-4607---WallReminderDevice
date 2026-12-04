@@ -23,3 +23,7 @@ bool connectWiFi(const char* ssid, const char* password) {
     return true;
 }
 
+void wifiPoll(){
+    cyw43_arch_poll();
+    printf("Polling WiFi\n");
+}
