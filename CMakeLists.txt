@@ -44,6 +44,7 @@ add_executable(wallreminder
         src/drivers/button.cpp
         src/core/reminderqueue.cpp
         src/drivers/wifi.cpp
+        src/net/httpserver.cpp
         
 )
 
