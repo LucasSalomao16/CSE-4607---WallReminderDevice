@@ -1,4 +1,4 @@
-// Padded version of: C:/Users/verni/CSE-4607---WallReminderDevice/build/pico-sdk/src/rp2350/boot_stage2/bs2_default.bin
+// Padded version of: /Users/SamanthaNelson/Desktop/embedded systems project/CSE-4607---WallReminderDevice/build/pico-sdk/src/rp2350/boot_stage2/bs2_default.bin
 
 .section .boot2, "ax"
 
