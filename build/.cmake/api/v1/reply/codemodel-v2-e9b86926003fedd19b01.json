@@ -2541,7 +2541,11 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "picotool::@6890427a1f51a3e7e1df",
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/codemodel-v2-e9b86926003fedd19b01.json
 					"jsonFile" : "target-picotool-Release-29426d971e49d198fedd.json",
+========
+					"jsonFile" : "target-picotool-Debug-5185102667da5e546a05.json",
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/codemodel-v2-a508dfcbe92fe36c5ca1.json
 					"name" : "picotool",
 					"projectIndex" : 0
 				},
@@ -5248,9 +5252,15 @@
 				},
 				{
 					"directoryIndex" : 0,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/codemodel-v2-e9b86926003fedd19b01.json
 					"id" : "hub75_test::@6890427a1f51a3e7e1df",
 					"jsonFile" : "target-hub75_test-Release-40296180faaa290424cb.json",
 					"name" : "hub75_test",
+========
+					"id" : "hub75test::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-hub75test-Debug-7318cc81032a6ff8b8ac.json",
+					"name" : "hub75test",
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/codemodel-v2-a508dfcbe92fe36c5ca1.json
 					"projectIndex" : 0
 				},
 				{
@@ -5263,7 +5273,11 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "wallreminder::@6890427a1f51a3e7e1df",
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/codemodel-v2-e9b86926003fedd19b01.json
 					"jsonFile" : "target-wallreminder-Release-cec8740df618c03eaaf6.json",
+========
+					"jsonFile" : "target-wallreminder-Debug-ca40eae089365249352c.json",
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/codemodel-v2-a508dfcbe92fe36c5ca1.json
 					"name" : "wallreminder",
 					"projectIndex" : 0
 				}

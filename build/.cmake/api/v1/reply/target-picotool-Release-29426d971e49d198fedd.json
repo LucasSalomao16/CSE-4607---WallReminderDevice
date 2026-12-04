@@ -34,7 +34,11 @@
 			{
 				"command" : 5,
 				"file" : 4,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-picotool-Release-29426d971e49d198fedd.json
 				"line" : 90,
+========
+				"line" : 62,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-picotool-Debug-5185102667da5e546a05.json
 				"parent" : 0
 			},
 			{

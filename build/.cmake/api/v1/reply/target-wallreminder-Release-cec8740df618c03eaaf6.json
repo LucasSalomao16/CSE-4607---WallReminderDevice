@@ -49,7 +49,11 @@
 			{
 				"command" : 3,
 				"file" : 0,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				"line" : 91,
+========
+				"line" : 84,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				"parent" : 0
 			},
 			{
@@ -67,7 +71,11 @@
 			{
 				"command" : 4,
 				"file" : 0,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				"line" : 62,
+========
+				"line" : 73,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				"parent" : 0
 			},
 			{
@@ -115,7 +123,11 @@
 			{
 				"command" : 11,
 				"file" : 0,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				"line" : 54,
+========
+				"line" : 65,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				"parent" : 0
 			},
 			{
@@ -127,7 +139,11 @@
 			{
 				"command" : 12,
 				"file" : 0,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				"line" : 55,
+========
+				"line" : 66,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				"parent" : 0
 			},
 			{
@@ -145,7 +161,11 @@
 			{
 				"command" : 13,
 				"file" : 0,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				"line" : 69,
+========
+				"line" : 80,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				"parent" : 0
 			}
 		]
@@ -897,11 +917,15 @@
 				5,
 				6,
 				7,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				8,
 				9,
 				10,
 				11,
 				63
+========
+				59
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 			]
 		},
 		{
@@ -1613,12 +1637,20 @@
 			},
 			"sourceIndexes" : 
 			[
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				12,
 				13,
+========
+				8,
+				9,
+				10,
+				11,
+				12,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				14,
 				15,
 				16,
-				18,
+				17,
 				19,
 				20,
 				21,
@@ -1645,6 +1677,7 @@
 				43,
 				44,
 				45,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				46,
 				47,
 				48,
@@ -1654,6 +1687,16 @@
 				57,
 				61,
 				62,
+========
+				47,
+				48,
+				53,
+				57,
+				58,
+				60,
+				61,
+				63,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				64,
 				65,
 				67,
@@ -1784,11 +1827,15 @@
 				192,
 				193,
 				194,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				195,
 				196,
 				197,
 				198,
 				199
+========
+				195
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 			]
 		},
 		{
@@ -2492,6 +2539,7 @@
 			"language" : "ASM",
 			"sourceIndexes" : 
 			[
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				17,
 				22,
 				50,
@@ -2503,6 +2551,19 @@
 				59,
 				60,
 				66
+========
+				13,
+				18,
+				46,
+				49,
+				50,
+				51,
+				52,
+				54,
+				55,
+				56,
+				62
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 			]
 		}
 	],
@@ -3210,11 +3271,14 @@
 				10,
 				11,
 				12,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				13,
+========
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				14,
 				15,
 				16,
-				18,
+				17,
 				19,
 				20,
 				21,
@@ -3241,6 +3305,7 @@
 				43,
 				44,
 				45,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				46,
 				47,
 				48,
@@ -3250,6 +3315,16 @@
 				57,
 				61,
 				62,
+========
+				47,
+				48,
+				53,
+				57,
+				58,
+				59,
+				60,
+				61,
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 				63,
 				64,
 				65,
@@ -3381,17 +3456,22 @@
 				192,
 				193,
 				194,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				195,
 				196,
 				197,
 				198,
 				199
+========
+				195
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 			]
 		},
 		{
 			"name" : "",
 			"sourceIndexes" : 
 			[
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 				17,
 				22,
 				50,
@@ -3403,6 +3483,19 @@
 				59,
 				60,
 				66
+========
+				13,
+				18,
+				46,
+				49,
+				50,
+				51,
+				52,
+				54,
+				55,
+				56,
+				62
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 			]
 		}
 	],
@@ -3453,6 +3546,7 @@
 		{
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
+<<<<<<<< HEAD:build/.cmake/api/v1/reply/target-wallreminder-Release-cec8740df618c03eaaf6.json
 			"path" : "src/display/canvas.cpp",
 			"sourceGroupIndex" : 0
 		},
@@ -3478,6 +3572,15 @@
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
 			"path" : "src/display/font5x7.cpp",
+========
+			"path" : "src/net/httpserver.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 5,
+			"compileGroupIndex" : 1,
+			"path" : "C:/Users/verni/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdlib/stdlib.c",
+>>>>>>>> 303e2eb835f5b484a44e0eef7f9d6ad6128aaf48:build/.cmake/api/v1/reply/target-wallreminder-Debug-ca40eae089365249352c.json
 			"sourceGroupIndex" : 0
 		},
 		{
