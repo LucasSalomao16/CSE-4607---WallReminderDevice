@@ -10,6 +10,10 @@
 #include <cstdlib>
 #include "drivers/wifi.h"
 #include "wifi_secrets.h"
+#include "display/canvas.h"
+#include "display/hub75.h"
+#include "display/text_layout.h"
+#include "display/draw_text.h"
 
 // ----- The current pins we have to move to config.h later for clean code
 constexpr uint BUZZER_PIN = 14; // GP14 = physical pin 19
@@ -44,6 +48,24 @@ void applyOutputs(const Output& out) {
     buzzerSet(out.alarmOn); //turns on buzzer when alarm is on
     
     // TODO: LED matrix (text / image)
+
+}
+
+void updateDisplay(const Output& out, const Hub75Pins& pins, Canvas& canvas, const Controller& c) {
+     if(out.displayTxt) {
+        canvas.clear(0);
+        const Reminder* current = c.currentReminder();
+        if(current != nullptr) {
+
+        TextLayout layout;
+        layoutText(current->text, layout);
+        drawLayout(canvas, 0, 0, layout, 0x00FFFFFF);
+        }
+    }
+    else {
+        canvas.clear(0);
+    }
+    hub75_draw_canvas(pins, canvas);
 }
 
 // basically handles all the events.
@@ -101,9 +123,19 @@ int main() {
     connectWiFi(WIFI_SSID, WIFI_PASSWORD);
     applyOutputs(ctrl.eventOccur(Event::tick, nowMs())); //starts fsm
 
+    Canvas canvas;
+    canvas.clear(0);
+
+    Hub75Pins pins;
+    hub75_init(pins);
+
+
     while (true) {
         // Fake inputs from the serial monitor (non-blocking read)
         // this is just because we dont have any reminder system yet, so its for simulation
+        Output out = ctrl.getOutputs();
+        updateDisplay(out, pins, canvas, ctrl);
+
         int c = getchar_timeout_us(0);
         if (c == 'r') {
             Reminder r{};                         // zero all fields (repeatSec = 0)

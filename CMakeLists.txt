@@ -44,6 +44,11 @@ add_executable(wallreminder
         src/drivers/button.cpp
         src/core/reminderqueue.cpp
         src/drivers/wifi.cpp
+        src/display/canvas.cpp
+        src/display/hub75.cpp
+        src/display/text_layout.cpp
+        src/display/draw_text.cpp
+        src/display/font5x7.cpp
 )
 
 pico_set_program_name(wallreminder "wallreminder")
@@ -65,4 +70,22 @@ target_include_directories(wallreminder PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}/src
 )
 
+add_executable(hub75_test
+        src/display/test_hub75.cpp
+        src/display/canvas.cpp
+        src/display/hub75.cpp
+)
+
+target_link_libraries(hub75_test
+        pico_stdlib
+)
+
+target_include_directories(hub75_test PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/src
+)
+
+pico_enable_stdio_usb(hub75_test 1)
+pico_enable_stdio_uart(hub75_test 0)
+
+pico_add_extra_outputs(hub75_test)
 pico_add_extra_outputs(wallreminder)

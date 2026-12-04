@@ -31,6 +31,7 @@ private:
 
 public:
     Output eventOccur(Event event, unsigned int time);
+    Output getOutputs() const;
     State getCurrentState() const { return currentState; } //for tests
     ReminderQueue queue; // setting up reminder queue for controller 
     const Reminder* currentReminder() const { return queue.peekDue(nowSec); } // get current reminder from the queue

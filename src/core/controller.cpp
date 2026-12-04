@@ -67,6 +67,17 @@ Output Controller::eventOccur(Event event, unsigned int time) {
     return out;
 }
 
+Output Controller::getOutputs() const{
+    Output out;
+    switch (currentState) {
+        case State::idle:     out = {false, false, true};  break;
+        case State::armed:    out = {false, false, true};  break;
+        case State::alerting: out = {true, true, false}; break;
+        case State::snoozed:  out = {false, false, true};  break;
+    }
+    return out;
+}
+
 void Controller::finishReminder() {
     if (queue.size() > 0) {
         const Reminder& r = queue.at(0);
