@@ -14,6 +14,7 @@
 #include "display/hub75.h"
 #include "display/text_layout.h"
 #include "display/draw_text.h"
+#include "net/httpserver.h"
 
 // ----- The current pins we have to move to config.h later for clean code
 constexpr uint BUZZER_PIN = 14; // GP14 = physical pin 19
@@ -51,6 +52,7 @@ void applyOutputs(const Output& out) {
 
 }
 
+// updates the LED display 
 void updateDisplay(const Output& out, const Hub75Pins& pins, Canvas& canvas, const Controller& c) {
      if(out.displayTxt) {
         canvas.clear(0);
