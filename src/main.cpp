@@ -10,14 +10,10 @@
 #include <cstdlib>
 #include "drivers/wifi.h"
 #include "wifi_secrets.h"
-<<<<<<< Updated upstream
 #include "display/canvas.h"
 #include "display/hub75.h"
 #include "display/text_layout.h"
 #include "display/draw_text.h"
-=======
-#include "net/httpserver.h"
->>>>>>> Stashed changes
 
 // ----- The current pins we have to move to config.h later for clean code
 constexpr uint BUZZER_PIN = 14; // GP14 = physical pin 19

@@ -30,6 +30,8 @@ void hub75_init(const Hub75Pins& pins) {
     init_out(pins.oe, 1);   // active low: start with the display off
 }
 
+// a, b, c, d signals represent a 4 bit binary number which select the row pair 
+// dcba (d is msb)
 void hub75_select_row(const Hub75Pins& pins, uint row) {
     gpio_put(pins.a, row & 1);
     gpio_put(pins.b, (row >> 1) & 1);
@@ -37,27 +39,31 @@ void hub75_select_row(const Hub75Pins& pins, uint row) {
     gpio_put(pins.d, (row >> 3) & 1);
 }
 
+
 void hub75_write_pixel(const Hub75Pins& pins, uint32_t upper_color, uint32_t lower_color) {
     // any non-zero byte in a channel = that LED on (no PWM brightness yet)
-    gpio_put(pins.r1, (upper_color >> 16) & 0xFF);
-    gpio_put(pins.g1, (upper_color >> 8) & 0xFF);
-    gpio_put(pins.b1, upper_color & 0xFF);
+    gpio_put(pins.r1, (upper_color >> 16) & 0xFF); // upper 8 bits are red
+    gpio_put(pins.g1, (upper_color >> 8) & 0xFF); // middle 8 bits are green
+    gpio_put(pins.b1, upper_color & 0xFF); // lower 8 bits are blue 
+
     gpio_put(pins.r2, (lower_color >> 16) & 0xFF);
     gpio_put(pins.g2, (lower_color >> 8) & 0xFF);
     gpio_put(pins.b2, lower_color & 0xFF);
     pulse_delay();            // data setup time before the rising edge
 
-    gpio_put(pins.clk, 1);
+    gpio_put(pins.clk, 1); // panel reads data on rising edge of the clock 
     pulse_delay();
     gpio_put(pins.clk, 0);
 }
 
+// writes a pair of rows 
 void hub75_write_row(const Hub75Pins& pins, const uint32_t upper[64], const uint32_t lower[64]) {
     for (int i = 0; i < 64; i++) {
         hub75_write_pixel(pins, upper[i], lower[i]);
     }
 }
 
+// on the clock pulse, pixel data is shifted to panel's internal registers, latching shifts the data to output registers
 void hub75_latch(const Hub75Pins& pins) {
     gpio_put(pins.lat, 1);
     pulse_delay();
@@ -71,9 +77,10 @@ void hub75_display_row_pair(const Hub75Pins& pins, uint row, const uint32_t uppe
     hub75_latch(pins);
     gpio_put(pins.oe, 0);          // display on
     sleep_us(500);                 // 500 us per row pair -> 16 * 0.5 ms = 8 ms/frame (~125 Hz)
-    gpio_put(pins.oe, 1);
+    gpio_put(pins.oe, 1);          // display off 
 }
 
+// display all rows 
 void hub75_refresh(const Hub75Pins& pins, const uint32_t image[32][64]) {
     for (uint i = 0; i < 16; i++) {
         hub75_display_row_pair(pins, i, image[i], image[i + 16]);
