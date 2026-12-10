@@ -9,6 +9,7 @@ public:
     void completeFront(uint32_t nowSec);
     int size() const;
     const Reminder& at(int i) const;
+    bool restore(const Reminder* saved, int savedCount);
 private:
     Reminder items[MAX];
     int count = 0;

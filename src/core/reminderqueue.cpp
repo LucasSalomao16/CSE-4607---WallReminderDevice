@@ -68,3 +68,21 @@ int ReminderQueue::size() const {
 const Reminder& ReminderQueue::at(int i) const {
     return items[i]; 
 }
+
+bool ReminderQueue::restore(const Reminder* saved, int savedCount) {
+    if(savedCount < 0 || savedCount > MAX) {
+        return false;
+    }
+
+    count = 0; 
+    nextId = 1;
+
+    for(int i = 0; i < savedCount; i++) {
+        insertSorted(saved[i]);
+        if(saved[i].id >= nextId) {
+            nextId = saved[i].id + 1;
+        }
+    }
+
+    return true;
+}
