@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "reminder_storage.h"
 #include <cstdio>
 
 Output Controller::eventOccur(Event event, unsigned int time) {
@@ -85,6 +86,7 @@ void Controller::finishReminder() {
     }
 
     queue.completeFront(nowSec);
+    saveReminders(queue)
     printf("Queue size now = %d\n", queue.size());
 
     // check to see if another reminder is due now amd move

@@ -1,3 +1,5 @@
+
+
 # Generated Cmake Pico project file
 
 cmake_minimum_required(VERSION 3.13)
@@ -46,11 +48,19 @@ add_executable(wallreminder
         src/drivers/wifi.cpp
         src/net/httpserver.cpp
         src/display/canvas.cpp
+       src/display/canvas.cpp
         src/display/hub75.cpp
         src/display/text_layout.cpp
         src/display/draw_text.cpp
         src/display/font5x7.cpp
 )
+
+        src/net/httpserver.cpp
+)
+
+math(EXPR REMINDER_FLASH_SIZE "4 * 1024 * 1024 - 4096")
+pico_override_flash_size(wallreminder ${REMINDER_FLASH_SIZE})
+
 
 pico_set_program_name(wallreminder "wallreminder")
 pico_set_program_version(wallreminder "0.1")
@@ -75,6 +85,7 @@ add_executable(hub75_test
         src/display/test_hub75.cpp
         src/display/canvas.cpp
         src/display/hub75.cpp
+        src/display/text_layout.cpp
         src/display/draw_text.cpp
         src/display/font5x7.cpp
 )

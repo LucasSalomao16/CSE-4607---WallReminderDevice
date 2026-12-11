@@ -10,6 +10,7 @@ public:
     int size() const;
     const Reminder& at(int i) const;
     bool removeById(uint32_t id);
+    bool restore(const Reminder* saved, int savedCount);
 private:
     Reminder items[MAX];
     int count = 0;

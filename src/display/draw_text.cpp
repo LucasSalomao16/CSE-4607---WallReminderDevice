@@ -1,5 +1,6 @@
 #include "draw_text.h"
 #include "font5x7.h"
+#include <string.h>
 
 // draws a single character column by column 
 void drawChar(Canvas& canvas, int row, int col, char c, uint32_t color) {
@@ -35,5 +36,18 @@ void drawLayout(Canvas& canvas, int row, int col, TextLayout& layout, uint32_t c
     for(int i = 0; i < lines; i++) {
         drawString(canvas, x, col, layout.lines[i], color);
         x += FONT_HEIGHT;
+    }
+}
+
+// drawing the layout with text centered 
+void drawLayoutCentered(Canvas& canvas, TextLayout& layout, uint32_t color) {
+    int lines = layout.lineCount;
+    int row = (DISPLAY_HEIGHT - lines*FONT_HEIGHT)/2;
+
+    for(int i = 0; i < lines; i++) {
+        int n = strlen(layout.lines[i]);
+        int width = FONT_WIDTH*n + n-1;
+        drawString(canvas, row, (DISPLAY_WIDTH - width)/2, layout.lines[i], color);
+        row += FONT_HEIGHT;
     }
 }

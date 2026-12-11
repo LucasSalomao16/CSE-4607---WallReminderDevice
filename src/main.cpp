@@ -18,6 +18,8 @@
 
 #include "net/httpserver.h"
 
+#include "net/httpserver.h"
+#include "reminder_storage.h"
 
 // ----- The current pins we have to move to config.h later for clean code
 constexpr uint BUZZER_PIN = 14; // GP14 = physical pin 19
@@ -55,6 +57,7 @@ void applyOutputs(const Output& out) {
 
 }
 
+// updates the LED display 
 void updateDisplay(const Output& out, const Hub75Pins& pins, Canvas& canvas, const Controller& c) {
      if(out.displayTxt) {
         canvas.clear(0);
@@ -112,6 +115,14 @@ void readLine(char* buf, int size) {
 
 int main() {
     stdio_init_all();
+
+    if (loadReminders(ctrl.queue)) {
+        printf("Reminders loaded: %d\n", ctrl.queue.size());
+    } else {
+        printf("No saved reminders found.\n");
+}
+
+
     // checking in on board led works
     if (cyw43_arch_init()) {
         printf("Wi-Fi chip init failed (needed for the onboard LED)\n");
@@ -155,9 +166,12 @@ int main() {
             r.dueSec = nowMs() / 1000 + (uint32_t)atoi(line);   // absolute time
             uint32_t id = ctrl.queue.add(r);
             if (id == 0) printf("\nQueue full!\n");
-            else printf("%s\nAdded #%lu, due at t=%lus, queue size = %d\n",
+            else {
+                printf("%s\nAdded #%lu, due at t=%lus, queue size = %d\n",
                         line, (unsigned long)id, (unsigned long)r.dueSec,
-                        ctrl.queue.size());
+                        ctrl.queue.size());        
+                saveReminders(ctrl.queue); 
+            }
         }
 
         if (c == 'd') handle(Event::done);

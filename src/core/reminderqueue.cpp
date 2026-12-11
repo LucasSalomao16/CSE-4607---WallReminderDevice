@@ -77,5 +77,23 @@ bool ReminderQueue::removeById(uint32_t id) {
             return true;
         }
     }
-    return false;                          // no reminder has this id
+    return false;    
+}          
+            
+bool ReminderQueue::restore(const Reminder* saved, int savedCount) {
+    if(savedCount < 0 || savedCount > MAX) {
+        return false;
+    }
+
+    count = 0; 
+    nextId = 1;
+
+    for(int i = 0; i < savedCount; i++) {
+        insertSorted(saved[i]);
+        if(saved[i].id >= nextId) {
+            nextId = saved[i].id + 1;
+        }
+    }
+
+    return true;
 }

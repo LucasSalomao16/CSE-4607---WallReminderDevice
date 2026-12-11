@@ -27,6 +27,7 @@ uint32_t Canvas::getPixel(int row, int col) const {
     return pixels[row * DISPLAY_WIDTH + col];
 }
 
+// copies each pixel from the canvas into an array 
 void Canvas::copyTo(uint32_t image[DISPLAY_HEIGHT][DISPLAY_WIDTH]) const {
     for(int row = 0; row < DISPLAY_HEIGHT; row++) {
         for(int col = 0; col < DISPLAY_WIDTH; col++) {
