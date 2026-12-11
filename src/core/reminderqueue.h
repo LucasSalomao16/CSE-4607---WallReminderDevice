@@ -9,11 +9,11 @@ public:
     void completeFront(uint32_t nowSec);
     int size() const;
     const Reminder& at(int i) const;
+    bool removeById(uint32_t id);
 private:
     Reminder items[MAX];
     int count = 0;
     uint32_t nextId = 1;
-
     void insertSorted(const Reminder& r);
     void removeAt(int i);
 };

@@ -68,3 +68,14 @@ int ReminderQueue::size() const {
 const Reminder& ReminderQueue::at(int i) const {
     return items[i]; 
 }
+
+// Removes the reminder with this id. 
+bool ReminderQueue::removeById(uint32_t id) {
+    for (int i = 0; i < count; i++) {      // check every reminder in the queue
+        if (items[i].id == id) {           
+            removeAt(i);                   // let removeAt remove it and shift the rest
+            return true;
+        }
+    }
+    return false;                          // no reminder has this id
+}
