@@ -1,36 +1,34 @@
 #include "controller.h"
-#include "reminder_storage.h"
 #include <cstdio>
 
 Output Controller::eventOccur(Event event, unsigned int time) {
-    // FSM that update the state based on the event.
-    nowSec = time / 1000; 
-    
+    nowSec = time / 1000;
+
     switch (currentState) {
         case State::idle:
-            // check if there's any reminders due 
-            if(queue.peekDue(nowSec)) {
+            if (queue.peekDue(nowSec)) {
                 currentState = State::armed;
             }
             break;
 
         case State::armed:
-            if (event == Event::motion) {
+            // Reminder deleted from the phone? Check this FIRST, before motion.
+            if (!queue.peekDue(nowSec)) {
+                currentState = State::idle;
+            }
+            else if (event == Event::motion) {
                 currentState = State::alerting;
                 alarmStart = time;
                 const Reminder* r = queue.peekDue(nowSec);
-                if (r) printf("ALERTING: #%lu \"%s\"\n", (unsigned long)r->id, r->text);
-            }
-            // if someone deletes a reminder through the phone, it still has to check if there are any reminders left in the queue
-            else if (!queue.peekDue(nowSec)) {
-                currentState = State::idle;
+                printf("ALERTING: #%lu \"%s\"\n", (unsigned long)r->id, r->text);
             }
             break;
 
         case State::alerting:
-            if (event == Event::done) {
-                // if a reminder is done, remove it from the queue and check to see if 
-                // there's another reminder due now 
+            if (!queue.peekDue(nowSec)) {               // NEW: deleted while ringing -> stop
+                currentState = State::idle;
+            }
+            else if (event == Event::done) {
                 finishReminder();
             }
             else if (event == Event::snooze) {
@@ -43,37 +41,28 @@ Output Controller::eventOccur(Event event, unsigned int time) {
             break;
 
         case State::snoozed:
-            if(event == Event::done) {
-                // if a reminder is finished during snooze, remove it from the queue and check to see if 
-                // there's another reminder due now 
-                finishReminder();
-                
+            if (!queue.peekDue(nowSec)) {               // NEW: deleted while snoozed -> stop
+                currentState = State::idle;
             }
-            else if(event == Event::tick && time - snoozeStart >= SNOOZE_MS) {
+            else if (event == Event::done) {
+                finishReminder();
+            }
+            else if (event == Event::tick && time - snoozeStart >= SNOOZE_MS) {
                 currentState = State::alerting;
                 alarmStart = time;
             }
-
             break;
     }
 
-    //outputs per state
-    Output out;
-    switch (currentState) {
-        case State::idle:     out = {false, false, true};  break;
-        case State::armed:    out = {false, false, true};  break;
-        case State::alerting: out = {true, true, false}; break;
-        case State::snoozed:  out = {false, false, true};  break;
-    }
-    return out;
+    return getOutputs();                                // CHANGED: one output table, not two
 }
 
-Output Controller::getOutputs() const{
+Output Controller::getOutputs() const {
     Output out;
     switch (currentState) {
         case State::idle:     out = {false, false, true};  break;
         case State::armed:    out = {false, false, true};  break;
-        case State::alerting: out = {true, true, false}; break;
+        case State::alerting: out = {true,  true,  false}; break;
         case State::snoozed:  out = {false, false, true};  break;
     }
     return out;
@@ -85,16 +74,12 @@ void Controller::finishReminder() {
         printf("Reminder #%lu \"%s\" done\n", (unsigned long)r.id, r.text);
     }
 
-    queue.completeFront(nowSec);
-    saveReminders(queue)
+    queue.completeFront(nowSec);                        // CHANGED: no save here, main.cpp does it
     printf("Queue size now = %d\n", queue.size());
 
-    // check to see if another reminder is due now amd move
-    // to armed or idle 
-    if(queue.peekDue(nowSec)) { 
+    if (queue.peekDue(nowSec)) {
         currentState = State::armed;
-    }
-    else {
+    } else {
         currentState = State::idle;
     }
 }

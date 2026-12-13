@@ -14,18 +14,28 @@
 
 static struct tcp_pcb *listening_pcb = NULL;
 static struct tcp_pcb *client_pcb = NULL;
-static char buf[BUF_SIZE];
 static char rxBuf[BUF_SIZE + 1];   // received request; +1 so there's always room for '\0'
 static int  rxLen = 0;             // how many bytes are in rxBuf right now
 static HttpHandler handler = nullptr;
 
+
 // taken from the tcpserver example in the repo: https://github.com/raspberrypi/pico-examples/blob/master/pico_w/wifi/tcp_server/picow_tcp_server.c
+
+// Body bytes still waiting to be handed to lwIP. A reply bigger than lwIP's
+// send buffer (TCP_SND_BUF, ~11 KB) can't go in one tcp_write: we queue what
+// fits, and lwIP calls on_sent each time the phone ACKs data, which frees
+// room for the next piece. body always points at static memory (WEB_PAGE or
+// api.cpp's out[]) so it stays valid until we're done.
+static const char *txPtr = NULL;
+static int txLeft = 0;
 
 //closes a client connection and cleans up the pcb
 static err_t closeClient(struct tcp_pcb *pcb){
     tcp_recv(pcb, NULL);
     tcp_err(pcb, NULL);
-    client_pcb = NULL; 
+    tcp_sent(pcb, NULL);
+    txLeft = 0;
+    client_pcb = NULL;
 
     if (tcp_close(pcb) != ERR_OK) {
         tcp_abort(pcb);
@@ -34,24 +44,64 @@ static err_t closeClient(struct tcp_pcb *pcb){
     return ERR_OK;
 }
 
+// Queues as much of the remaining body as lwIP will take right now.
+static void sendMore(struct tcp_pcb *pcb){
+    while (txLeft > 0) {
+        int n = txLeft;
+        int room = tcp_sndbuf(pcb);
+        if (n > room) n = room;
+        if (n <= 0) break;                          // buffer full: on_sent will call us again
+        if (tcp_write(pcb, txPtr, n, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
+        txPtr  += n;
+        txLeft -= n;
+    }
+    tcp_output(pcb);
+}
+
+// lwIP calls this when the client ACKed `len` bytes: room for more.
+static err_t on_sent(void *arg, struct tcp_pcb *tpcb, u16_t len){
+    (void)arg; (void)len;
+    sendMore(tpcb);
+    if (txLeft == 0) return closeClient(tpcb);      // all queued: tcp_close sends the rest, then FIN
+    return ERR_OK;
+}
+
 // sends a complete http response: status line, headers, and body
+// (the body may finish later, from on_sent)
 static void sendResponse(struct tcp_pcb *pcb, const char *status, const char *contentType, const char *body){
 
     int bodyLen = strlen(body);
-    char header[160];
-    int headerLen = snprintf(header, sizeof(header), 
-        "Access-Control-Allow-Origin: *\r\n"
+    char header[256];
+    int headerLen = snprintf(header, sizeof(header),
         "HTTP/1.1 %s\r\n"
+        "Access-Control-Allow-Origin: *\r\n"
         "Content-Type: %s\r\n"
         "Content-Length: %d\r\n"
         "Connection: close\r\n"
         "\r\n", status, contentType, bodyLen);
+    // snprintf returns the length it WANTED to write; if that's more than the
+    // buffer, tcp_write would read past the end of header[]. Clamp it.
+    if (headerLen < 0) headerLen = 0;
+    if (headerLen >= (int)sizeof(header)) headerLen = sizeof(header) - 1;
 
-    tcp_write(pcb, header, headerLen, TCP_WRITE_FLAG_COPY);
-    if (bodyLen > 0){
-        tcp_write(pcb, body, bodyLen, TCP_WRITE_FLAG_COPY);
+    err_t e = tcp_write(pcb, header, headerLen, TCP_WRITE_FLAG_COPY);
+    if (e != ERR_OK) {
+        printf("HTTP: tcp_write failed %d (header)\n", e);
+        txLeft = 0;
+        tcp_output(pcb);
+        return;
     }
-    tcp_output(pcb);
+    txPtr = body;
+    txLeft = bodyLen;
+    sendMore(pcb);
+}
+
+// After sendResponse: close now if everything is queued, otherwise keep the
+// connection open and let on_sent feed the rest.
+static err_t finishOrWait(struct tcp_pcb *pcb){
+    if (txLeft == 0) return closeClient(pcb);
+    tcp_sent(pcb, on_sent);
+    return ERR_OK;
 }
 
 // returns true once the whole request (header + body) is received in rxBuf
@@ -77,7 +127,8 @@ static bool requestComplete(){
 static void on_err(void *arg, err_t err){
     (void)arg;
     printf("HTTP: Connection error %d\n", err);
-    client_pcb = NULL; 
+    txLeft = 0;
+    client_pcb = NULL;
 }
 
 //lwIp calls this when data is received from a client
@@ -87,6 +138,12 @@ static err_t on_recv(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err)
     if (p == NULL) {
         // Connection closed by the client
         return closeClient(tpcb);
+    }
+    // Still sending the previous reply? Ignore extra bytes (we answer one request per connection).
+    if (txLeft > 0) {
+        tcp_recved(tpcb, p->tot_len);
+        pbuf_free(p);
+        return ERR_OK;
     }
     // Process the received data (p->payload) here
    // Too big for our buffer? Refuse instead of overflowing.
@@ -106,7 +163,8 @@ static err_t on_recv(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err)
     // Not all here yet, lwIP will call on_recv again with the next chunk.
     if (!requestComplete()) {
         return ERR_OK;
-    }    HttpRequest req;
+    }    
+    HttpRequest req;
     if (!httpParseRequest(rxBuf, rxLen, req)) {
         sendResponse(tpcb, "400 Bad Request", "text/plain", "bad request");
         return closeClient(tpcb);
@@ -135,7 +193,7 @@ static err_t on_recv(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err)
         res.body = "no handler";
     }
     sendResponse(tpcb, res.status, res.contentType, res.body);
-    return closeClient(tpcb);
+    return finishOrWait(tpcb);
 }
 
 // lwIP calls this when a new client connects to the port we are listening on. We can then set up the callbacks for this new connection.
@@ -156,6 +214,7 @@ static err_t on_accept(void *arg, struct tcp_pcb *newpcb, err_t err){
     //take the connection here
 
     client_pcb = newpcb;
+    rxLen = 0;
     tcp_recv(newpcb, on_recv);
     tcp_err(newpcb, on_err);
     printf("HTTP: Accepted new client connection\n");
@@ -165,6 +224,7 @@ static err_t on_accept(void *arg, struct tcp_pcb *newpcb, err_t err){
 
 bool httpServerStart(uint16_t port, HttpHandler h){
     //create a new connection pcb
+    handler = h;
     struct tcp_pcb *pcb = tcp_new_ip_type(IPADDR_TYPE_ANY);
     if (pcb == NULL){
         printf("HTTP: Failed to create new PCB\n");

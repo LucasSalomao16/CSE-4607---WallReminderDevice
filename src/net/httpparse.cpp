@@ -20,3 +20,4 @@ bool httpParseRequest(char* buf, int len, HttpRequest& req) {
     req.bodyLen = len - (int)(req.body - buf);
     return true;
 }
+

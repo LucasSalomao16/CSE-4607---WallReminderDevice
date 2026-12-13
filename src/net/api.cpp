@@ -1,28 +1,32 @@
 #include "api.h"
+#include "webpage.h"
+#include "audio/songs.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
 
 static Controller* gCtrl = nullptr;
-static NowMsFn gNowMs = nullptr;
+static ApiHooks gHooks{};
 static char out[4096];
 
-void apiInit(Controller& ctrl, NowMsFn nowMs){
+void apiInit(Controller& ctrl, const ApiHooks& hooks){
     gCtrl = &ctrl;
-    gNowMs = nowMs;
+    gHooks = hooks;
 }
+
+static uint32_t gNowMs() { return gHooks.nowMs(); }
 
 // helper functions
 
 // Finds "key" and returns a pointer to its value (after the colon), or nullptr.
 static const char* findValue(const char* json, const char* key){
-    char pattern[32]; 
-    snprintf(pattern, sizeof(pattern), "\"%s\":\"", key);
+    char pattern[32];
+    snprintf(pattern, sizeof(pattern), "\"%s\":", key);   // CHANGED: just  "key":
     const char* p = strstr(json, pattern);
-    if (p ==nullptr) return nullptr;
+    if (p == nullptr) return nullptr;
     p += strlen(pattern);
-    while (*p == ' ' || *p == ';') p++;
-    return p; 
+    while (*p == ' ' || *p == '\t') p++;                  // CHANGED: skip whitespace (was ';')
+    return p;                                             // now points at  "trash"  or  30
 }
 
 // reads a string value
@@ -64,7 +68,7 @@ static int appendEscaped(int pos, const char* s) {
 static void handleList(HttpResponse& res) {
     uint32_t nowSec = gNowMs() / 1000; 
     // the pos is a write cursor into the out buffer
-    int pos = snprintf(out, sizeof(out), "{"); 
+    int pos = snprintf(out, sizeof(out), "["); 
 
     for(int i = 0; i< gCtrl->queue.size(); i++){
         if (pos > (int)sizeof(out) - 300) break; //stops before buffer overflows
@@ -77,7 +81,7 @@ static void handleList(HttpResponse& res) {
         pos += snprintf(out + pos, sizeof(out) - pos, "\",\"inSec\":%ld,\"repeatSec\":%lu}",
                         inSec, (unsigned long)r.repeatSec);
     }
-    snprintf(out + pos, sizeof(out) - pos, "}");
+    snprintf(out + pos, sizeof(out) - pos, "]"); 
     res.contentType = "application/json";
     res.body = out;
 }
@@ -125,6 +129,71 @@ static void handleDelete(const char* idText, HttpResponse& res) {
     res.body = "{\"ok\":true}"; 
 }
 
+static const char* stateText(State s) {
+    switch (s) {
+        case State::idle:     return "idle";
+        case State::armed:    return "armed";
+        case State::alerting: return "alerting";
+        case State::snoozed:  return "snoozed";
+    }
+    return "?";
+}
+
+// GET /status -> {"state":"alerting","id":3,"text":"trash","song":1,"songs":["Classic beep",...]}
+// id/text only while alerting or snoozed (the reminder that is ringing).
+static void handleStatus(HttpResponse& res) {
+    State s = gCtrl->getCurrentState();
+    int pos = snprintf(out, sizeof(out), "{\"state\":\"%s\"", stateText(s));
+
+    const Reminder* r = gCtrl->currentReminder();
+    if (r != nullptr && (s == State::alerting || s == State::snoozed)) {
+        pos += snprintf(out + pos, sizeof(out) - pos, ",\"id\":%lu,\"text\":\"", (unsigned long)r->id);
+        pos = appendEscaped(pos, r->text);
+        pos += snprintf(out + pos, sizeof(out) - pos, "\"");
+    }
+
+    pos += snprintf(out + pos, sizeof(out) - pos, ",\"song\":%d,\"songs\":[", gHooks.getSong());
+    for (int i = 0; i < SONG_COUNT; i++) {
+        pos += snprintf(out + pos, sizeof(out) - pos, "%s\"", i > 0 ? "," : "");
+        pos = appendEscaped(pos, SONGS[i].name);
+        pos += snprintf(out + pos, sizeof(out) - pos, "\"");
+    }
+    snprintf(out + pos, sizeof(out) - pos, "]}");
+    res.contentType = "application/json";
+    res.body = out;
+}
+
+// POST /done and POST /snooze: the phone's version of the two buttons.
+// The event is only queued here; main.cpp feeds it to the controller on its
+// next loop pass, outside this network callback.
+static void handleButton(Event e, HttpResponse& res) {
+    res.contentType = "application/json";
+    State s = gCtrl->getCurrentState();
+    bool ok = (e == Event::done)   ? (s == State::alerting || s == State::snoozed)
+                                   : (s == State::alerting);
+    if (!ok) {
+        res.status = "409 Conflict";
+        res.body = "{\"error\":\"nothing to do in this state\"}";
+        return;
+    }
+    gHooks.queueEvent(e);
+    res.body = "{\"ok\":true}";
+}
+
+// POST /song {"song":2} sets the alarm song; POST /preview {"song":2} plays it once.
+static void handleSong(const HttpRequest& req, HttpResponse& res, bool preview) {
+    res.contentType = "application/json";
+    long long song;
+    if (!jsonGetInt(req.body, "song", song) || song < 0 || song >= SONG_COUNT) {
+        res.status = "400 Bad Request";
+        res.body = "{\"error\":\"need song index\"}";
+        return;
+    }
+    if (preview) gHooks.previewSong((int)song);
+    else         gHooks.setSong((int)song);
+    res.body = "{\"ok\":true}";
+}
+
 //handler
 void apiHandle(const HttpRequest& req, HttpResponse& res) {
     bool isGet = strcmp(req.method, "GET") == 0;
@@ -132,18 +201,24 @@ void apiHandle(const HttpRequest& req, HttpResponse& res) {
     bool isDelete = strcmp(req.method, "DELETE") == 0;
 
     if(isGet && strcmp(req.path, "/") == 0) {
-        res.contentType = "text/html";
-        res.body = "<h1>Wall Reminder</h1><p>page coming soon</p>";
+        res.contentType = "text/html; charset=utf-8";
+        res.body = WEB_PAGE;                     // generated from web/index.html
     }
     else if(isGet && strcmp(req.path, "/reminders") == 0) {
         handleList(res);
     }
     else if(isPost && strcmp(req.path, "/reminders") == 0) {
+        printf("POST body=[%s]\n", req.body ? req.body : "(null)");
         handleAdd(req, res);
     }
     else if(isDelete && strncmp(req.path, "/reminders/", 11) == 0) {
         handleDelete(req.path + 11, res);
     }
+    else if(isGet && strcmp(req.path, "/status") == 0)   handleStatus(res);
+    else if(isPost && strcmp(req.path, "/done") == 0)    handleButton(Event::done, res);
+    else if(isPost && strcmp(req.path, "/snooze") == 0)  handleButton(Event::snooze, res);
+    else if(isPost && strcmp(req.path, "/song") == 0)    handleSong(req, res, false);
+    else if(isPost && strcmp(req.path, "/preview") == 0) handleSong(req, res, true);
     else {
         res.status = "404 Not Found";
         res.body = "{\"error\":\"not found\"}";

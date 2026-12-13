@@ -6,7 +6,11 @@
 #define LWIP_NETCONN                0
 #define MEM_LIBC_MALLOC             0
 #define MEM_ALIGNMENT               4
-#define MEM_SIZE                    4000
+// lwIP's own heap. tcp_write(..., TCP_WRITE_FLAG_COPY) copies the reply into
+// this, so it must hold the whole web page (~9 KB, split into ~1.5 KB
+// segments each with its own header) plus headroom. Was 4000, which made any
+// reply over ~3.5 KB fail with ERR_MEM.
+#define MEM_SIZE                    24000
 #define MEMP_NUM_TCP_SEG            32
 #define MEMP_NUM_ARP_QUEUE          10
 #define PBUF_POOL_SIZE              24

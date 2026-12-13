@@ -48,18 +48,24 @@ add_executable(wallreminder
         src/drivers/wifi.cpp
         src/net/httpserver.cpp
         src/display/canvas.cpp
-       src/display/canvas.cpp
         src/display/hub75.cpp
         src/display/text_layout.cpp
         src/display/draw_text.cpp
         src/display/font5x7.cpp
+        src/net/api.cpp
+        src/core/reminder_storage.cpp
+        src/net/httpparse.cpp
+        src/audio/songs.cpp
+        src/drivers/melody.cpp
+        
+
 )
 
-        src/net/httpserver.cpp
-)
-
-math(EXPR REMINDER_FLASH_SIZE "4 * 1024 * 1024 - 4096")
-pico_override_flash_size(wallreminder ${REMINDER_FLASH_SIZE})
+# NOTE: do NOT use pico_override_flash_size here to "reserve" the storage sector.
+# It also redefines PICO_FLASH_SIZE_BYTES, and flash_range_erase() hard-asserts
+# that the erase ends below that size -> erasing the last sector panics with
+# interrupts off and the Pico freezes silently. reminder_storage.cpp checks
+# at runtime that the program never grows into the storage sector instead.
 
 
 pico_set_program_name(wallreminder "wallreminder")
@@ -72,8 +78,11 @@ pico_enable_stdio_usb(wallreminder 1)
 # Libraries: standard SDK + Wi-Fi chip driver (needed for the onboard LED)
 target_link_libraries(wallreminder
         pico_stdlib
-        pico_cyw43_arch_lwip_poll 
+        pico_cyw43_arch_lwip_poll
         hardware_pwm
+        hardware_flash
+        hardware_sync
+
 )
 
 # Lets includes like "core/controller.h" resolve from src/
