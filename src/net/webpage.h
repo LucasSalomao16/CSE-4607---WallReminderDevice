@@ -1,5 +1,5 @@
 // GENERATED from web/index.html by tools/make_webpage.ps1. Do not edit by hand.
-// 17307 bytes. httpserver.cpp sends it in chunks as the phone ACKs, so it
+// 17599 bytes. httpserver.cpp sends it in chunks as the phone ACKs, so it
 // can be bigger than TCP_SND_BUF, but every byte costs flash and load time.
 #pragma once
 
@@ -397,7 +397,14 @@ async function refresh() {
     fetchedAt = Date.now();
     setConn(true);
     const key = JSON.stringify(reminders.map(r => [r.id, r.text, r.repeatSec]));
-    if (key !== listKey) { listKey = key; build(); } else tick();
+    if (key !== listKey) { listKey = key; build(); }
+    else {
+      // Same reminders in the same order: keep the rows, but give them the
+      // fresh data. inSec is relative to fetchedAt, so the old inSec with the
+      // new fetchedAt would jump the countdown back every poll.
+      rows.forEach((row, i) => row.r = reminders[i]);
+      tick();
+    }
   } catch (e) {
     setConn(false);
   }

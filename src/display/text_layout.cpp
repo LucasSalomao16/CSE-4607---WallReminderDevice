@@ -1,9 +1,15 @@
 #include "text_layout.h"
 #include <string.h>
+#include "text_ascii.h"
 
 // breaking up a string into lines based on length, each line can only be 10 characters long 
 
-void layoutText(const char* text, TextLayout& layout) {
+void layoutText(const char* utf8, TextLayout& layout) {
+    // The phone sends UTF-8 (curly quotes, accents...). Convert to the ASCII
+    // the font can draw first, so every byte below is one drawable character.
+    char text[128];
+    toPanelAscii(utf8, text, sizeof(text));
+
     int pos = 0;
     int line = 0;
     layout.lineCount = 0;
@@ -65,7 +71,9 @@ void layoutText(const char* text, TextLayout& layout) {
         }
 
         line++;
-        if(line > 9) {
+        // lines[] has room for 8. (Was "line > 9", which let lines 8 and 9
+        // write past the end of the array for texts made of short words.)
+        if(line >= 8) {
             break;
         }
     }

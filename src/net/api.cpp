@@ -21,11 +21,11 @@ static uint32_t gNowMs() { return gHooks.nowMs(); }
 // Finds "key" and returns a pointer to its value (after the colon), or nullptr.
 static const char* findValue(const char* json, const char* key){
     char pattern[32];
-    snprintf(pattern, sizeof(pattern), "\"%s\":", key);   // CHANGED: just  "key":
+    snprintf(pattern, sizeof(pattern), "\"%s\":", key);  
     const char* p = strstr(json, pattern);
     if (p == nullptr) return nullptr;
     p += strlen(pattern);
-    while (*p == ' ' || *p == '\t') p++;                  // CHANGED: skip whitespace (was ';')
+    while (*p == ' ' || *p == '\t') p++;                  
     return p;                                             // now points at  "trash"  or  30
 }
 

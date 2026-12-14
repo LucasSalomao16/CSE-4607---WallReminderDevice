@@ -50,6 +50,7 @@ add_executable(wallreminder
         src/display/canvas.cpp
         src/display/hub75.cpp
         src/display/text_layout.cpp
+        src/display/text_ascii.cpp
         src/display/draw_text.cpp
         src/display/font5x7.cpp
         src/net/api.cpp
@@ -95,6 +96,7 @@ add_executable(hub75_test
         src/display/canvas.cpp
         src/display/hub75.cpp
         src/display/text_layout.cpp
+        src/display/text_ascii.cpp
         src/display/draw_text.cpp
         src/display/font5x7.cpp
 )

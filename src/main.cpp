@@ -79,7 +79,7 @@ void updateDisplay(const Output& out, const Hub75Pins& pins, Canvas& canvas, con
         if (current != nullptr) {
             TextLayout layout;
             layoutText(current->text, layout);
-            drawLayout(canvas, 0, 0, layout, 0x00FFFFFF);
+            drawLayoutCentered(canvas, layout, 0x00FFFFFF);
         }
     }
     hub75_draw_canvas(pins, canvas);
