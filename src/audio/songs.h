@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// One note: a frequency in Hz (0 = rest/silence) and how long it lasts in ms.
+// One note
 struct Note {
     uint16_t freq;
     uint16_t ms;

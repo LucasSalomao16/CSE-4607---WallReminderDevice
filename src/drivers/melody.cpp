@@ -59,6 +59,11 @@ void melodyUpdate(uint32_t nowMs) {
         noteIdx = 0;
         if (song->accelerate && speedPct > MIN_SPEED) speedPct -= 12;
     }
-    if (noteIdx == song->count && !looping) { melodyStop(); return; }
+   
+    if (noteIdx == song->count && !looping) { 
+        melodyStop(); 
+        return; 
+    }
+    
     beginNote(nowMs);
 }

@@ -180,7 +180,8 @@ static void handleButton(Event e, HttpResponse& res) {
     res.body = "{\"ok\":true}";
 }
 
-// POST /song {"song":2} sets the alarm song; POST /preview {"song":2} plays it once.
+// POST /song  sets the alarm song; 
+// POST /preview {"song":2} plays it once.
 static void handleSong(const HttpRequest& req, HttpResponse& res, bool preview) {
     res.contentType = "application/json";
     long long song;
@@ -202,7 +203,7 @@ void apiHandle(const HttpRequest& req, HttpResponse& res) {
 
     if(isGet && strcmp(req.path, "/") == 0) {
         res.contentType = "text/html; charset=utf-8";
-        res.body = WEB_PAGE;                     // generated from web/index.html
+        res.body = WEB_PAGE;  // generated from web/index.html
     }
     else if(isGet && strcmp(req.path, "/reminders") == 0) {
         handleList(res);

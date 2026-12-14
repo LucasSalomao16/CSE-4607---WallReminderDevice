@@ -32,19 +32,13 @@ constexpr uint PIR_PIN = 15;        // GP15 = physical pin 20
 
 Controller ctrl;
 
-// Set when the queue changed and should be written to flash. The actual write
-// happens in the main loop (see "Deferred flash save" below), never inside a
-// network callback: a flash erase stops the whole chip for ~50 ms with
-// interrupts off, which must not happen in the middle of lwIP's recv handling.
+// Set when the queue changed and should be written to flash. 
 static bool saveNeeded = false;
 
-// Alarm song (index into SONGS in audio/songs.cpp). Set from the phone, saved to flash.
+// Alarm song. Set from the phone, saved to flash.
 static int currentSong = DEFAULT_SONG;
 
-// Done/Snooze pressed on the phone. Same idea as saveNeeded: the network
-// callback only records it, the main loop calls handle() with it. (handle()
-// -> applyOutputs() talks to the Wi-Fi chip for the LED, which must not
-// happen from inside the Wi-Fi chip's own poll.)
+// Done/Snooze pressed on the phone.
 static bool phoneEventPending = false;
 static Event phoneEvent = Event::tick;
 
@@ -101,17 +95,14 @@ void handle(Event e) {
 }
 
 // Wraps apiHandle so any request that changed the queue gets saved.
-// The server calls this instead of apiHandle directly; api.cpp stays pure C++.
-// This runs INSIDE the lwIP recv callback, so it only raises the flag; the
-// main loop does the flash write after the response is already on its way.
 void httpHandler(const HttpRequest& req, HttpResponse& res) {
     apiHandle(req, res);
-    bool added   = (strncmp(res.status, "201", 3) == 0);                                   // POST ok
+    bool added   = (strncmp(res.status, "201", 3) == 0);  // POST ok
     bool deleted = (strcmp(req.method, "DELETE") == 0 && strncmp(res.status, "200", 3) == 0); // DELETE ok
     if (added || deleted) saveNeeded = true;
 }
 
-// ---- hooks for api.cpp (all run inside the network callback: keep them tiny)
+// hooks for api.cpp 
 void phoneButton(Event e) {
     phoneEvent = e;
     phoneEventPending = true;
@@ -148,33 +139,41 @@ void readLine(char* buf, int size) {
     buf[n] = '\0';
 }
 
+
+
+
+
+
 int main() {
     stdio_init_all();
-    sleep_ms(2000);                        // CHANGED: moved up so the prints below show on COM3
+    sleep_ms(2000);                        
 
+    // Load reminders and the current song from flash
     if (loadReminders(ctrl.queue, currentSong)) {
         printf("Reminders loaded: %d, song: %s\n", ctrl.queue.size(), SONGS[currentSong].name);
     } else {
         printf("No saved reminders found.\n");
     }
 
+    //starts wifi chip
     if (cyw43_arch_init()) {
         printf("Wi-Fi chip init failed (needed for the onboard LED)\n");
         return 1;
     }
 
+    //sets up the pins
     pirInit(PIR_PIN);
     buzzerInit(BUZZER_PIN, BUZZER_FREQ_HZ);
     buttonInit(SNOOZE_PIN);
     buttonInit(DONE_PIN);
 
-    // CHANGED: only start the server if Wi-Fi actually connected
+    // only start the server if Wi-Fi actually connected
     if (connectWiFi(WIFI_SSID, WIFI_PASSWORD)) {
         ApiHooks hooks;
-        hooks.nowMs       = nowMs;
-        hooks.queueEvent  = phoneButton;
-        hooks.getSong     = getSong;
-        hooks.setSong     = setSong;
+        hooks.nowMs = nowMs;
+        hooks.queueEvent = phoneButton;
+        hooks.getSong = getSong;
+        hooks.setSong = setSong;
         hooks.previewSong = previewSong;
         apiInit(ctrl, hooks);
         httpServerStart(80, httpHandler);
@@ -190,9 +189,9 @@ int main() {
     hub75_init(pins);
 
     while (true) {
-        wifiPoll();                         // must stay first
+        wifiPoll(); // must call. This accepts incoming Wi-Fi events.
 
-        // Deferred flash save: we are outside every lwIP callback here.
+        // anything that gets changed, queue or song, gets saved into the flash 
         if (saveNeeded) {
             saveNeeded = false;
             printf("Saving %d reminder(s) to flash...\n", ctrl.queue.size());
@@ -206,11 +205,11 @@ int main() {
             handle(phoneEvent);
         }
 
-        melodyUpdate(nowMs());              // advance the alarm song (non-blocking)
+        melodyUpdate(nowMs()); // advance the alarm song 
 
         updateDisplay(ctrl.getOutputs(), pins, canvas, ctrl);
 
-        // Fake inputs from the serial monitor (debug)
+        // serial monitor debug below
         int c = getchar_timeout_us(0);
         if (c == 'r') {
             Reminder r{};
@@ -232,16 +231,19 @@ int main() {
         }
         if (c == 'd') handle(Event::done);
         if (c == 's') handle(Event::snooze);
+        // debug above
 
+        // checks the physical button pins
         if (buttonPressed(SNOOZE_PIN)) { printf("BTN: snooze\n"); handle(Event::snooze); }
         if (buttonPressed(DONE_PIN))   { printf("BTN: done\n");   handle(Event::done); }
 
-        // Motion: edges only. (CHANGED: deleted the armed && pirHigh() block)
+        // PIR motion
         if (pirRead() && ctrl.getCurrentState() == State::armed) {
             printf("PIR: motion\n");
             handle(Event::motion);
         }
 
+        // every pass ends with a tick, which advances the FSM with time
         handle(Event::tick);
     }
 }
