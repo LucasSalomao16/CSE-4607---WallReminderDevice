@@ -11,7 +11,7 @@ void buttonInit(uint pin) {
     gpio_set_dir(pin, GPIO_IN);
     gpio_pull_up(pin);
 
-    lastLevel[pin, GPIO_IN] = true;  // released = high 
+    lastLevel[pin] = true;  // released = high 
     lastChangeMs[pin] = 0;
 }
 

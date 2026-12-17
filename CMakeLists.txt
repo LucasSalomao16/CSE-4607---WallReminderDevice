@@ -58,6 +58,8 @@ add_executable(wallreminder
         src/net/httpparse.cpp
         src/audio/songs.cpp
         src/drivers/melody.cpp
+        src/net/netcore.cpp
+        src/sys/shared.cpp
         
 
 )
@@ -80,6 +82,7 @@ pico_enable_stdio_usb(wallreminder 1)
 target_link_libraries(wallreminder
         pico_stdlib
         pico_cyw43_arch_lwip_poll
+        pico_multicore
         hardware_pwm
         hardware_flash
         hardware_sync

@@ -3,14 +3,11 @@
 #include <cstdlib>
 #include <cstdint>
 #include "pico/stdlib.h"
-#include "pico/cyw43_arch.h"
 #include "core/controller.h"
 #include "core/reminder_storage.h"
 #include "drivers/buzzer.h"
 #include "drivers/pir.h"
 #include "drivers/button.h"
-#include "drivers/wifi.h"
-#include "wifi_secrets.h"
 #include "net/httpparse.h"   // for HttpHandler
 
 #include "display/canvas.h"
@@ -18,10 +15,14 @@
 #include "display/text_layout.h"
 #include "display/draw_text.h"
 
-#include "net/httpserver.h"
-#include "net/api.h"                       // NEW
+#include "net/api.h"
+#include "net/netcore.h"
+#include "sys/shared.h"
 #include "drivers/melody.h"
 #include "audio/songs.h"
+
+// This file is CORE 0 (the device). Core 1 (the network) lives in
+// net/netcore.cpp. See sys/shared.h for how the two share data.
 
 // ----- pins (move to config.h later)
 constexpr uint BUZZER_PIN = 14;     // GP14 = physical pin 19
@@ -30,17 +31,11 @@ constexpr uint DONE_PIN = 16;       // GP16 = physical pin 21
 constexpr uint BUZZER_FREQ_HZ = 2700;
 constexpr uint PIR_PIN = 15;        // GP15 = physical pin 20
 
+
+// this runs on core 0
 Controller ctrl;
-
-// Set when the queue changed and should be written to flash. 
-static bool saveNeeded = false;
-
-// Alarm song. Set from the phone, saved to flash.
-static int currentSong = DEFAULT_SONG;
-
-// Done/Snooze pressed on the phone.
-static bool phoneEventPending = false;
-static Event phoneEvent = Event::tick;
+static bool saveNeeded = false;              // queue or song changed: write flash
+static int currentSong = DEFAULT_SONG;       // alarm song, set from the phone
 
 // --------- helper functions BELOW
 
@@ -58,54 +53,118 @@ const char* stateName(State s) {
     return "?";
 }
 
+State currentState() {
+    ModelLock lock;
+    return ctrl.getCurrentState();
+}
+
+int songNow() {
+    ModelLock lock;
+    return currentSong;
+}
+
+// Core 0 only (buzzer). The LED is on the Wi-Fi chip, so core 1 switches it.
 void applyOutputs(const Output& out) {
-    cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, out.alarmOn);
+    ledOn.store(out.alarmOn);
     // Only called on state changes, so this (re)starts the song when the
     // alarm begins and stops it when it ends. melodyUpdate() in the loop plays it.
-    if (out.alarmOn) melodyStart(currentSong, true, nowMs());
+    if (out.alarmOn) melodyStart(songNow(), true, nowMs());
     else             melodyStop();
 }
 
-void updateDisplay(const Output& out, const Hub75Pins& pins, Canvas& canvas, const Controller& c) {
-    canvas.clear(0);
-    if (out.displayTxt) {
-        const Reminder* current = c.currentReminder();
+void updateDisplay(const Hub75Pins& pins, Canvas& canvas) {
+    char text[sizeof(Reminder::text)];
+    bool show = false;
+    {
+        ModelLock lock;
+        const Reminder* current = ctrl.getOutputs().displayTxt ? ctrl.currentReminder() : nullptr;
         if (current != nullptr) {
-            TextLayout layout;
-            layoutText(current->text, layout);
-            drawLayoutCentered(canvas, layout, 0x00FFFFFF);
+            memcpy(text, current->text, sizeof(text));
+            show = true;
         }
+    }
+
+    canvas.clear(0);
+    if (show) {
+        TextLayout layout;
+        layoutText(text, layout);
+        drawLayoutCentered(canvas, layout, 0x00FFFFFF);
     }
     hub75_draw_canvas(pins, canvas);
 }
 
 void handle(Event e) {
-    State before = ctrl.getCurrentState();
-    Output out = ctrl.eventOccur(e, nowMs());
-
-    if (ctrl.getCurrentState() != before) {
+    State before, after;
+    Output out;
+    {
+        ModelLock lock;
+        before = ctrl.getCurrentState();
+        out = ctrl.eventOccur(e, nowMs());
+        after = ctrl.getCurrentState();
+        // Done removed (or rescheduled) a reminder -> persist the queue
+        if (after != before && e == Event::done) saveNeeded = true;
+    }
+    // Hardware and printing happen outside the lock.
+    if (after != before) {
         applyOutputs(out);
         printf("%s -> %s  [alarm=%d text=%d img=%d]\n",
-               stateName(before), stateName(ctrl.getCurrentState()),
+               stateName(before), stateName(after),
                out.alarmOn, out.displayTxt, out.displayImg);
-
-        // NEW: Done removed (or rescheduled) a reminder -> persist the queue
-        if (e == Event::done) saveNeeded = true;
     }
 }
 
-// Wraps apiHandle so any request that changed the queue gets saved.
+// Writes the queue + song to flash if something changed. Copies them under the lock (microseconds), then writes the copy without it. 
+void saveIfNeeded() {
+    static ReminderQueue copy;   // static: 1.2 KB, keep it off the stack
+    int song;
+    {
+        ModelLock lock;
+        if (!saveNeeded) return;
+        saveNeeded = false;
+        copy = ctrl.queue;
+        song = currentSong;
+    }
+    printf("Saving %d reminder(s) to flash...\n", copy.size());
+    if (saveReminders(copy, song)) printf("Saved.\n");
+}
+
+// Runs one command that core 1 queued for us.
+void runCommand(const Cmd& cmd) {
+    switch (cmd.type) {
+        case CmdType::done:
+            printf("PHONE: done\n");
+            handle(Event::done);
+            break;
+        case CmdType::snooze:
+            printf("PHONE: snooze\n");
+            handle(Event::snooze);
+            break;
+        case CmdType::setSong:
+            printf("Alarm song -> %s\n", SONGS[cmd.song].name);
+            if (currentState() == State::alerting) melodyStart(cmd.song, true, nowMs());  // switch live
+            break;
+        case CmdType::previewSong:
+            // Never interrupt a real alarm with a preview.
+            if (currentState() != State::alerting) melodyStart(cmd.song, false, nowMs());
+            break;
+    }
+}
+
+// runs on CORE 1 (called from lwIP inside wifiPoll on the network core)
+
+// Wraps apiHandle
 void httpHandler(const HttpRequest& req, HttpResponse& res) {
+    ModelLock lock;
     apiHandle(req, res);
     bool added   = (strncmp(res.status, "201", 3) == 0);  // POST ok
     bool deleted = (strcmp(req.method, "DELETE") == 0 && strncmp(res.status, "200", 3) == 0); // DELETE ok
     if (added || deleted) saveNeeded = true;
 }
 
-// hooks for api.cpp 
-void phoneButton(Event e) {
-    phoneEvent = e;
-    phoneEventPending = true;
+// Hooks for api.cpp
+bool phoneButton(Event e) {
+    Cmd cmd{ e == Event::done ? CmdType::done : CmdType::snooze, 0 };
+    return queue_try_add(&cmdQueue, &cmd);
 }
 
 int getSong() { return currentSong; }
@@ -113,18 +172,21 @@ int getSong() { return currentSong; }
 void setSong(int song) {
     currentSong = song;
     saveNeeded = true;
-    printf("Alarm song -> %s\n", SONGS[song].name);
-    if (ctrl.getCurrentState() == State::alerting) melodyStart(song, true, nowMs());  // switch live
+    Cmd cmd{ CmdType::setSong, song };
+    queue_try_add(&cmdQueue, &cmd);   // only for the live switch; the setting is already saved
 }
 
 void previewSong(int song) {
-    // Never interrupt a real alarm with a preview.
-    if (ctrl.getCurrentState() != State::alerting) melodyStart(song, false, nowMs());
+    Cmd cmd{ CmdType::previewSong, song };
+    queue_try_add(&cmdQueue, &cmd);
 }
 
 // --------- helper functions ABOVE
 
-// Blocking line read from USB serial (debug only: blocks wifiPoll while you type)
+
+
+// Blocking line read from USB serial (debug only). Only core 0 waits here;
+// the network keeps running on core 1.
 void readLine(char* buf, int size) {
     int n = 0;
     while (true) {
@@ -139,26 +201,16 @@ void readLine(char* buf, int size) {
     buf[n] = '\0';
 }
 
-
-
-
-
-
 int main() {
     stdio_init_all();
-    sleep_ms(2000);                        
+    sleep_ms(2000);
 
-    // Load reminders and the current song from flash
+    // Load reminders and the current song from flash (core 1 isn't running
+    // yet, so no lock needed)
     if (loadReminders(ctrl.queue, currentSong)) {
         printf("Reminders loaded: %d, song: %s\n", ctrl.queue.size(), SONGS[currentSong].name);
     } else {
         printf("No saved reminders found.\n");
-    }
-
-    //starts wifi chip
-    if (cyw43_arch_init()) {
-        printf("Wi-Fi chip init failed (needed for the onboard LED)\n");
-        return 1;
     }
 
     //sets up the pins
@@ -167,21 +219,27 @@ int main() {
     buttonInit(SNOOZE_PIN);
     buttonInit(DONE_PIN);
 
-    // only start the server if Wi-Fi actually connected
-    if (connectWiFi(WIFI_SSID, WIFI_PASSWORD)) {
-        ApiHooks hooks;
-        hooks.nowMs = nowMs;
-        hooks.queueEvent = phoneButton;
-        hooks.getSong = getSong;
-        hooks.setSong = setSong;
-        hooks.previewSong = previewSong;
-        apiInit(ctrl, hooks);
-        httpServerStart(80, httpHandler);
-    } else {
-        printf("Wi-Fi failed: running without the web API\n");
-    }
+    // Start the network core. It joins Wi-Fi (retrying until it works) and
+    // serves the API while this core runs the device: no more waiting up to
+    // 30 s for Wi-Fi before the PIR and buttons work.
+    sharedInit();
+    ApiHooks hooks;
+    hooks.nowMs = nowMs;
+    hooks.queueEvent = phoneButton;
+    hooks.getSong = getSong;
+    hooks.setSong = setSong;
+    hooks.previewSong = previewSong;
+    apiInit(ctrl, hooks);
+    netCoreStart(httpHandler);
+    printf("CORE %u: device core running\n", get_core_num());
 
-    applyOutputs(ctrl.eventOccur(Event::tick, nowMs()));   // starts FSM
+    handle(Event::tick);                    // starts FSM
+    Output first;
+    {
+        ModelLock lock;                     // core 1 is already running: lock even here
+        first = ctrl.getOutputs();
+    }
+    applyOutputs(first);
 
     Canvas canvas;
     canvas.clear(0);
@@ -189,25 +247,16 @@ int main() {
     hub75_init(pins);
 
     while (true) {
-        wifiPoll(); // must call. This accepts incoming Wi-Fi events.
+        // Commands from the phone (queued by core 1), handled like the real buttons.
+        Cmd cmd;
+        while (queue_try_remove(&cmdQueue, &cmd)) runCommand(cmd);
 
-        // anything that gets changed, queue or song, gets saved into the flash 
-        if (saveNeeded) {
-            saveNeeded = false;
-            printf("Saving %d reminder(s) to flash...\n", ctrl.queue.size());
-            if (saveReminders(ctrl.queue, currentSong)) printf("Saved.\n");
-        }
+        // anything that got changed, queue or song, gets saved into the flash
+        saveIfNeeded();
 
-        // Done/Snooze from the phone, handled exactly like the real buttons.
-        if (phoneEventPending) {
-            phoneEventPending = false;
-            printf("PHONE: %s\n", phoneEvent == Event::done ? "done" : "snooze");
-            handle(phoneEvent);
-        }
+        melodyUpdate(nowMs()); // advance the alarm song
 
-        melodyUpdate(nowMs()); // advance the alarm song 
-
-        updateDisplay(ctrl.getOutputs(), pins, canvas, ctrl);
+        updateDisplay(pins, canvas);
 
         // serial monitor debug below
         int c = getchar_timeout_us(0);
@@ -220,13 +269,18 @@ int main() {
             readLine(line, sizeof(line));
 
             r.dueSec = nowMs() / 1000 + (uint32_t)atoi(line);
-            uint32_t id = ctrl.queue.add(r);
+            uint32_t id;
+            int size;
+            {
+                ModelLock lock;
+                id = ctrl.queue.add(r);
+                size = ctrl.queue.size();
+                if (id != 0) saveNeeded = true;
+            }
             if (id == 0) printf("\nQueue full!\n");
             else {
                 printf("%s\nAdded #%lu, due at t=%lus, queue size = %d\n",
-                       line, (unsigned long)id, (unsigned long)r.dueSec,
-                       ctrl.queue.size());
-                saveNeeded = true;
+                       line, (unsigned long)id, (unsigned long)r.dueSec, size);
             }
         }
         if (c == 'd') handle(Event::done);
@@ -238,7 +292,7 @@ int main() {
         if (buttonPressed(DONE_PIN))   { printf("BTN: done\n");   handle(Event::done); }
 
         // PIR motion
-        if (pirRead() && ctrl.getCurrentState() == State::armed) {
+        if (pirRead() && currentState() == State::armed) {
             printf("PIR: motion\n");
             handle(Event::motion);
         }

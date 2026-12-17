@@ -176,7 +176,11 @@ static void handleButton(Event e, HttpResponse& res) {
         res.body = "{\"error\":\"nothing to do in this state\"}";
         return;
     }
-    gHooks.queueEvent(e);
+    if (!gHooks.queueEvent(e)) {
+        res.status = "503 Service Unavailable";
+        res.body = "{\"error\":\"device busy, try again\"}";
+        return;
+    }
     res.body = "{\"ok\":true}";
 }
 
@@ -209,7 +213,6 @@ void apiHandle(const HttpRequest& req, HttpResponse& res) {
         handleList(res);
     }
     else if(isPost && strcmp(req.path, "/reminders") == 0) {
-        printf("POST body=[%s]\n", req.body ? req.body : "(null)");
         handleAdd(req, res);
     }
     else if(isDelete && strncmp(req.path, "/reminders/", 11) == 0) {

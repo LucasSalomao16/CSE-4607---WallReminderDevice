@@ -8,7 +8,7 @@ using NowMsFn = uint32_t (*)();
 // touches hardware or flash, it only asks main to do it.
 struct ApiHooks {
     NowMsFn nowMs;
-    void (*queueEvent)(Event e);   // Done/Snooze from the phone; main handles it next loop pass
+    bool (*queueEvent)(Event e);   // Done/Snooze from the phone; core 0 handles it next loop pass. false = queue full
     int  (*getSong)();
     void (*setSong)(int song);     // also saves to flash (main sets saveNeeded)
     void (*previewSong)(int song); // play once on the buzzer
